@@ -1,6 +1,8 @@
 # 5G User Equipment Metrics Collector
 
 This project collects, processes, and serves OAI 5G UE telemetry metrics.
+More details can be found at the link:
+[My Notion](https://gravel-stream-c9a.notion.site/abce5fbc39b64dcfa3ab0bb77983cfc4)
 
 ## Data Flow
 1. OAI sends binary telemetry data through Unix Domain Socket
