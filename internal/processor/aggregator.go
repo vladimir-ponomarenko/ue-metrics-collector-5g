@@ -2,6 +2,7 @@ package processor
 
 import (
 	"context"
+	"math"
 	"sync"
 	"time"
 
@@ -97,16 +98,33 @@ func (a *Aggregator) Run(ctx context.Context, input <-chan domain.RawTelemetry, 
 				prevUlOk = last.UlBlerOk
 				prevUlErr = last.UlBlerErr
 
+				var rsrpBeams [domain.TelMaxBeams]float64
+				var sinrBeams [domain.TelMaxBeams]float64
+				for i := 0; i < domain.TelMaxBeams; i++ {
+					rsrpBeams[i] = float64(last.SsbRsrpBeams[i])
+					sinrBeams[i] = float64(last.SsbSinrBeams[i])
+				}
+
 				metric := domain.ProcessedMetric{
-					Timestamp: t.UnixMilli(),
-					Rnti:      last.Rnti,
-					Slot:      last.Slot,
-					Frame:     last.Frame,
+					Timestamp:  t.UnixMilli(),
+					Rnti:       last.Rnti,
+					Slot:       last.Slot,
+					Frame:      last.Frame,
+					PhysCellId: last.PhysCellId,
 
 					RSRP: sumRsrp / count,
 					RSSI: sumRssi / count,
 					SNR:  sumSnr / count,
 					CQI:  sumCqi / count,
+
+					N0Power:    float64(last.N0PowerTotDbm),
+					Rank:       float64(last.Rank),
+					AntennasRx: uint16(last.NbAntennasRx),
+					RxGain:     float64(last.RxTotalGainDb),
+					NTaOffset:  last.NTaOffset,
+
+					SsbRsrpBeams: rsrpBeams,
+					SsbSinrBeams: sinrBeams,
 
 					DlOkDelta:  dDlOk,
 					DlErrDelta: dDlErr,
@@ -142,5 +160,5 @@ func diff(cur, prev uint32) uint32 {
 	if cur >= prev {
 		return cur - prev
 	}
-	return (4294967295 - prev) + cur + 1
+	return (math.MaxUint32 - prev) + cur + 1
 }

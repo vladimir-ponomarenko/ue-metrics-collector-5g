@@ -15,6 +15,7 @@ const (
 	MagicConst    = 0xFECA0506
 	SlotsPerFrame = 20
 	MaxFrameNum   = 1024
+	TelMaxBeams   = 4
 )
 
 type UeTelemetryMsg struct {
@@ -23,17 +24,25 @@ type UeTelemetryMsg struct {
 	Rnti        uint16
 	Frame       uint32
 	Slot        uint32
+	PhysCellId  uint16
 
 	SsbRsrpDbm     int16
 	RssiDbm        int16
 	WidebandCqiAvg int16
 	SnrDb          int16
+	N0PowerTotDbm  int16
+	Rank           uint8
+	NbAntennasRx   uint8
+	RxTotalGainDb  uint32
+	NTaOffset      int32
 
-	DlBlerOk  uint32
-	DlBlerErr uint32
-	UlBlerOk  uint32
-	UlBlerErr uint32
+	SsbRsrpBeams [TelMaxBeams]int16
+	SsbSinrBeams [TelMaxBeams]float32
 
+	DlBlerOk      uint32
+	DlBlerErr     uint32
+	UlBlerOk      uint32
+	UlBlerErr     uint32
 	BadDci        uint32
 	UlAvgCodeRate float32
 	UlAvgBps      float32
@@ -42,23 +51,20 @@ type UeTelemetryMsg struct {
 }
 
 func main() {
-
 	addr := &net.UnixAddr{Name: SocketPath, Net: "unixgram"}
 
-	conn, err := net.DialUnix("unixgram", nil, addr)
-	if err != nil {
+	var conn net.Conn
+	var err error
+	for i := 0; i < 5; i++ {
+		conn, err = net.DialUnix("unixgram", nil, addr)
+		if err == nil {
+			break
+		}
 		log.Printf("Waiting for collector socket at %s...", SocketPath)
-
-		for i := 0; i < 10; i++ {
-			time.Sleep(1 * time.Second)
-			conn, err = net.DialUnix("unixgram", nil, addr)
-			if err == nil {
-				break
-			}
-		}
-		if err != nil {
-			log.Fatal("Could not connect to collector:", err)
-		}
+		time.Sleep(1 * time.Second)
+	}
+	if err != nil {
+		log.Fatal("Could not connect to collector:", err)
 	}
 	defer conn.Close()
 
@@ -86,7 +92,7 @@ func main() {
 		snr := 20.0 + 5.0*math.Sin(phase)
 
 		dlOk += uint32(rand.Intn(5))
-		if rand.Float64() > 0.98 {
+		if snr < 10 {
 			dlErr++
 		}
 
@@ -94,7 +100,6 @@ func main() {
 		if rand.Float64() > 0.99 {
 			ulErr++
 		}
-
 		if rand.Float64() > 0.995 {
 			badDci++
 		}
@@ -103,23 +108,40 @@ func main() {
 		bps := codeRate * 4
 		rbPerTb := 10.0 + 50.0*math.Abs(math.Sin(phase*0.5))
 
+		var rsrpBeams [TelMaxBeams]int16
+		var sinrBeams [TelMaxBeams]float32
+		rsrpBeams[0] = int16(rsrp)
+		sinrBeams[0] = float32(snr)
+		for i := 1; i < TelMaxBeams; i++ {
+			rsrpBeams[i] = int16(rsrp - float64(5*i) + rand.Float64())
+			sinrBeams[i] = float32(snr - float64(3*i) + rand.Float64())
+		}
+
 		msg := UeTelemetryMsg{
 			Magic:       MagicConst,
 			TimestampNs: uint64(time.Now().UnixNano()),
 			Rnti:        0x1234,
 			Frame:       frame,
 			Slot:        slot,
+			PhysCellId:  222,
 
 			SsbRsrpDbm:     int16(rsrp),
 			RssiDbm:        int16(rsrp + 15),
 			WidebandCqiAvg: int16(math.Max(0, math.Min(15, snr/2))),
 			SnrDb:          int16(snr),
+			N0PowerTotDbm:  -114,
+			Rank:           1,
+			NbAntennasRx:   1,
+			RxTotalGainDb:  115,
+			NTaOffset:      800,
 
-			DlBlerOk:  dlOk,
-			DlBlerErr: dlErr,
-			UlBlerOk:  ulOk,
-			UlBlerErr: ulErr,
+			SsbRsrpBeams: rsrpBeams,
+			SsbSinrBeams: sinrBeams,
 
+			DlBlerOk:      dlOk,
+			DlBlerErr:     dlErr,
+			UlBlerOk:      ulOk,
+			UlBlerErr:     ulErr,
 			BadDci:        badDci,
 			UlAvgCodeRate: float32(codeRate),
 			UlAvgBps:      float32(bps),
@@ -132,7 +154,6 @@ func main() {
 
 		_, err := conn.Write(buf.Bytes())
 		if err != nil {
-
 			log.Println("Write error:", err)
 		}
 	}
