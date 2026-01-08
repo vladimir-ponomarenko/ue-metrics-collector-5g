@@ -71,11 +71,17 @@ func (a *Aggregator) Run(ctx context.Context, input <-chan domain.RawTelemetry, 
 				}
 
 				var sumRsrp, sumRssi, sumSnr, sumCqi float64
+				var sumCodeRate, sumBps, sumRbTb, sumSymTb float64
 				for _, m := range batch {
 					sumRsrp += float64(m.SsbRsrpDbm)
 					sumRssi += float64(m.RssiDbm)
 					sumSnr += float64(m.SnrDb)
 					sumCqi += float64(m.WidebandCqiAvg)
+
+					sumCodeRate += float64(m.UlAvgCodeRate)
+					sumBps += float64(m.UlAvgBps)
+					sumRbTb += float64(m.UlAvgRbPerTb)
+					sumSymTb += float64(m.UlAvgSymPerTb)
 				}
 				count := float64(len(batch))
 
@@ -107,10 +113,15 @@ func (a *Aggregator) Run(ctx context.Context, input <-chan domain.RawTelemetry, 
 					DlOkTotal:  last.DlBlerOk,
 					DlErrTotal: last.DlBlerErr,
 
-					UlOkDelta:  dUlOk,
-					UlErrDelta: dUlErr,
-					UlOkTotal:  last.UlBlerOk,
-					UlErrTotal: last.UlBlerErr,
+					UlOkDelta:     dUlOk,
+					UlErrDelta:    dUlErr,
+					UlOkTotal:     last.UlBlerOk,
+					UlErrTotal:    last.UlBlerErr,
+					BadDci:        last.BadDci,
+					UlAvgCodeRate: sumCodeRate / count,
+					UlAvgBps:      sumBps / count,
+					UlAvgRbPerTb:  sumRbTb / count,
+					UlAvgSymPerTb: sumSymTb / count,
 				}
 
 				a.storage.Add(metric)

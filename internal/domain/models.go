@@ -20,24 +20,34 @@ type RawTelemetry struct {
 	DlBlerErr      uint32 // Downlink Block Error Rate Error counter
 	UlBlerOk       uint32 // Uplink Block Error Rate OK counter
 	UlBlerErr      uint32 // Uplink Block Error Rate Error counter
+	BadDci         uint32
+	UlAvgCodeRate  float32
+	UlAvgBps       float32
+	UlAvgRbPerTb   float32
+	UlAvgSymPerTb  float32
 }
 
 // ProcessedMetric represents the processed metrics ready for frontend/CLI consumption.
 type ProcessedMetric struct {
-	Timestamp  int64   `json:"ts"`           // Unix timestamp in milliseconds
-	Rnti       uint16  `json:"rnti"`         // Radio Network Temporary Identifier
-	Slot       uint32  `json:"slot"`         // Slot number
-	Frame      uint32  `json:"frame"`        // Frame number
-	RSRP       float64 `json:"rsrp"`         // Reference Signal Received Power in dBm
-	SNR        float64 `json:"snr"`          // Signal-to-Noise Ratio in dB
-	RSSI       float64 `json:"rssi"`         // Received Signal Strength Indicator in dBm
-	CQI        float64 `json:"cqi"`          // Channel Quality Indicator
-	DlOkDelta  uint32  `json:"dl_ok_delta"`  // Successful DL transmissions in last second
-	DlErrDelta uint32  `json:"dl_err_delta"` // Failed DL transmissions in last second
-	DlOkTotal  uint32  `json:"dl_ok_total"`  // Cumulative successful DL transmissions
-	DlErrTotal uint32  `json:"dl_err_total"` // Cumulative failed DL transmissions
-	UlOkDelta  uint32  `json:"ul_ok_delta"`  // Successful UL transmissions in last second
-	UlErrDelta uint32  `json:"ul_err_delta"` // Failed UL transmissions in last second
-	UlOkTotal  uint32  `json:"ul_ok_total"`  // Cumulative successful UL transmissions
-	UlErrTotal uint32  `json:"ul_err_total"` // Cumulative failed UL transmissions
+	Timestamp     int64   `json:"ts"`           // Unix timestamp in milliseconds
+	Rnti          uint16  `json:"rnti"`         // Radio Network Temporary Identifier
+	Slot          uint32  `json:"slot"`         // Slot number
+	Frame         uint32  `json:"frame"`        // Frame number
+	RSRP          float64 `json:"rsrp"`         // Reference Signal Received Power in dBm
+	SNR           float64 `json:"snr"`          // Signal-to-Noise Ratio in dB
+	RSSI          float64 `json:"rssi"`         // Received Signal Strength Indicator in dBm
+	CQI           float64 `json:"cqi"`          // Channel Quality Indicator
+	DlOkDelta     uint32  `json:"dl_ok_delta"`  // Successful DL transmissions in last second
+	DlErrDelta    uint32  `json:"dl_err_delta"` // Failed DL transmissions in last second
+	DlOkTotal     uint32  `json:"dl_ok_total"`  // Cumulative successful DL transmissions
+	DlErrTotal    uint32  `json:"dl_err_total"` // Cumulative failed DL transmissions
+	UlOkDelta     uint32  `json:"ul_ok_delta"`  // Successful UL transmissions in last second
+	UlErrDelta    uint32  `json:"ul_err_delta"` // Failed UL transmissions in last second
+	UlOkTotal     uint32  `json:"ul_ok_total"`  // Cumulative successful UL transmissions
+	UlErrTotal    uint32  `json:"ul_err_total"` // Cumulative failed UL transmissions
+	BadDci        uint32  `json:"bad_dci"`
+	UlAvgCodeRate float64 `json:"ul_code_rate"`
+	UlAvgBps      float64 `json:"ul_bps"`
+	UlAvgRbPerTb  float64 `json:"ul_rb_tb"`
+	UlAvgSymPerTb float64 `json:"ul_sym_tb"`
 }
